@@ -404,7 +404,13 @@ Emergency STOP di-reset. Sistem normal.
 
 ## ライセンス
 
-リポジトリのライセンス、GNU General Public License v3.0に従います。[LICENSE](../LICENSE) ファイルを参照してください。
+Copyright © 2026 AGUS F（Engineering）
+
+本プログラムと本書には、[GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html) またはそれ以降のバージョンが適用されます。条件の全文は [LICENSE](../LICENSE) ファイルにあります。
+
+本プログラムは無保証で提供されます。機械の安全は、設置者と使用者の責任で確保してください。
+
+ライブラリと部品の写真には、それぞれの権利者のライセンスが適用されます。
 
 ---
 
