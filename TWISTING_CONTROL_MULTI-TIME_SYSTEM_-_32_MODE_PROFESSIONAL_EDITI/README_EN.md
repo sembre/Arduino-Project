@@ -404,7 +404,13 @@ The `Reset cause` line in the Serial Monitor helps to find the cause of a reset:
 
 ## License
 
-Covered by the repository license, GNU General Public License v3.0. See the [LICENSE](../LICENSE) file.
+Copyright © 2026 AGUS F (Engineering)
+
+This code and documentation are licensed under the [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html) or any later version. The full terms are in the [LICENSE](../LICENSE) file.
+
+This program comes with no warranty of any kind. Machine safety is the responsibility of the installer and the user.
+
+The libraries and component photos remain under their respective owners' licenses.
 
 ---
 
