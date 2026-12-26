@@ -5,6 +5,10 @@
  *
  * Version: 5.1 (EMI / Relay Fail-Safe Edition)
  * Developer : AGUS F (Engineering)
+ * Copyright (C) 2026 AGUS F (Engineering)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Lisensi   : GNU GPL v3.0 atau versi sesudahnya, lihat file LICENSE
+ * Program ini diberikan TANPA JAMINAN apa pun.
  * Emergency stop : pin 51, kontak NC ke GND (putus = STOP)
  * ========================================================================
  * Perubahan v5.1:
