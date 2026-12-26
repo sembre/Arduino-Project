@@ -15,6 +15,10 @@
  *
  * Version: 5.1 (EMI / Relay Fail-Safe Edition)
  * Developer : AGUS F (Engineering)
+ * Copyright (C) 2026 AGUS F (Engineering)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Lisensi   : GNU GPL v3.0 atau versi sesudahnya, lihat file LICENSE
+ * Program ini diberikan TANPA JAMINAN apa pun.
  * ========================================================================
  * Perubahan v5.1:
  * - Emergency stop kontak NC (fail-safe): ditekan atau kabel putus = STOP,
