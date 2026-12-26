@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stiker Keypad Twisting</title>
+<style>
+  :root {
+    --ink: #111;
+    --paper: #fff;
+    --a: #1565c0;
+    --b: #c62828;
+    --lock: #2e7d32;
+    --warn: #f9a825;
+    --muted: #555;
+  }
+  @page { size: A4; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    background: #e8e8e8;
+    color: var(--ink);
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  .hint {
+    max-width: 190mm;
+    margin: 0 auto 12px;
+    font-size: 13px;
+    color: #333;
+  }
+  .sheet {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8mm;
+    justify-content: center;
+    max-width: 190mm;
+    margin: 0 auto;
+  }
+  .sticker {
+    background: var(--paper);
+    border: 0.6mm solid var(--ink);
+    border-radius: 3mm;
+    padding: 3mm;
+    outline: 0.3mm dashed #999;
+    outline-offset: 2mm;
+  }
+  .title {
+    margin: 0 0 2mm;
+    font-size: 3.6mm;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.2mm;
+  }
+
+  /* ---------- Stiker 1: tabel fungsi tombol ---------- */
+  .legend { width: 90mm; }
+  .legend table { width: 100%; border-collapse: collapse; }
+  .legend td {
+    border-top: 0.25mm solid #bbb;
+    padding: 1.2mm 1mm;
+    font-size: 2.9mm;
+    line-height: 1.25;
+    vertical-align: middle;
+  }
+  .legend tr:first-child td { border-top: none; }
+  .k {
+    width: 9mm;
+    height: 7mm;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0.4mm solid var(--ink);
+    border-radius: 1.2mm;
+    font-weight: 700;
+    font-size: 3.8mm;
+    color: #fff;
+    background: var(--ink);
+  }
+  .k.num { width: 13mm; font-size: 3mm; background: #fff; color: var(--ink); }
+  .k.a { background: var(--a); border-color: var(--a); }
+  .k.b { background: var(--b); border-color: var(--b); }
+  .k.lock { background: var(--lock); border-color: var(--lock); }
+  .k.warn { background: var(--warn); border-color: var(--warn); color: var(--ink); }
+  .k.grey { background: #666; border-color: #666; }
+  td b { font-size: 3.1mm; }
+  .sub { color: var(--muted); font-size: 2.5mm; }
+
+  /* ---------- Stiker 2: langkah operasi ---------- */
+  .steps { width: 90mm; }
+  .steps ol { margin: 0; padding-left: 5mm; font-size: 2.9mm; line-height: 1.45; }
+  .steps li { margin-bottom: 0.6mm; }
+  .pill {
+    display: inline-block;
+    min-width: 5mm;
+    padding: 0 1.2mm;
+    border-radius: 1mm;
+    color: #fff;
+    background: var(--ink);
+    font-weight: 700;
+    text-align: center;
+  }
+  .pill.a { background: var(--a); }
+  .pill.b { background: var(--b); }
+  .pill.lock { background: var(--lock); }
+  .pill.go { background: #000; }
+  .note {
+    margin-top: 2mm;
+    padding: 1.5mm 2mm;
+    border: 0.4mm solid var(--warn);
+    background: #fff8e1;
+    border-radius: 1.5mm;
+    font-size: 2.6mm;
+    line-height: 1.35;
+  }
+  .lcd {
+    margin-top: 2mm;
+    font-family: "Courier New", monospace;
+    font-size: 2.8mm;
+    background: #c5e1a5;
+    border: 0.4mm solid #33691e;
+    border-radius: 1mm;
+    padding: 1mm 2mm;
+    white-space: pre;
+  }
+
+  /* ---------- Stiker 3: label kecil di atas keypad ---------- */
+  .mini { width: 70mm; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.2mm;
+  }
+  .cell {
+    height: 13mm;
+    border: 0.4mm solid var(--ink);
+    border-radius: 1.5mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .cell .big { font-size: 5mm; font-weight: 700; line-height: 1; }
+  .cell .lbl { font-size: 2.1mm; font-weight: 700; margin-top: 0.6mm; line-height: 1.1; }
+  .cell.a { background: var(--a); color: #fff; border-color: var(--a); }
+  .cell.b { background: var(--b); color: #fff; border-color: var(--b); }
+  .cell.c { background: #666; color: #fff; border-color: #666; }
+  .cell.d { background: var(--warn); border-color: var(--warn); }
+  .cell.star { background: var(--ink); color: #fff; }
+  .cell.hash { background: var(--lock); color: #fff; border-color: var(--lock); }
+
+  .foot { margin-top: 1.5mm; text-align: center; font-size: 2.2mm; color: var(--muted); }
+
+  @media print {
+    body { background: #fff; padding: 0; }
+    .hint { display: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  @media (max-width: 400px) {
+    .sheet { transform: scale(0.95); transform-origin: top center; }
+  }
+</style>
+</head>
+<body>
+
+<p class="hint">
+  Cetak dengan ukuran <b>100% / Actual size</b> (jangan "Fit to page") di kertas stiker A4,
+  lalu gunting mengikuti garis putus-putus. Laminasi atau lapisi selotip bening agar tahan lama.
+</p>
+
+<div class="sheet">
+
+  <!-- STIKER 1: FUNGSI TOMBOL -->
+  <div class="sticker legend">
+    <p class="title">FUNGSI TOMBOL KEYPAD</p>
+    <table>
+      <tr>
+        <td><span class="k a">A</span></td>
+        <td><b>Set putaran Fase A</b> (maju)<br><span class="sub">Nilai lama terhapus, lalu ketik angka</span></td>
+      </tr>
+      <tr>
+        <td><span class="k b">B</span></td>
+        <td><b>Set putaran Fase B</b> (mundur)<br><span class="sub">Nilai lama terhapus, lalu ketik angka</span></td>
+      </tr>
+      <tr>
+        <td><span class="k num">0 – 9</span></td>
+        <td><b>Ketik jumlah putaran</b><br><span class="sub">0 – 9999 putaran · <b>0 = fase dilewati</b></span></td>
+      </tr>
+      <tr>
+        <td><span class="k lock">#</span></td>
+        <td><b>KUNCI setting</b><br><span class="sub">Wajib sebelum START · minimal A atau B diisi</span></td>
+      </tr>
+      <tr>
+        <td><span class="k">*</span></td>
+        <td><b>Hapus setting &amp; buka kunci</b><br><span class="sub">Target A dan B kembali 0</span></td>
+      </tr>
+      <tr>
+        <td><span class="k grey">C</span></td>
+        <td><b>Counter produksi +1</b> (manual)</td>
+      </tr>
+      <tr>
+        <td><span class="k warn">D</span></td>
+        <td><b>TAHAN 3 detik</b> = reset counter ke 0<br><span class="sub">Lepas sebelum 3 detik = batal</span></td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- STIKER 2: LANGKAH OPERASI -->
+  <div class="sticker steps">
+    <p class="title">CARA PENGOPERASIAN</p>
+    <ol>
+      <li>Tekan <span class="pill a">A</span>, ketik jumlah putaran Fase A</li>
+      <li>Tekan <span class="pill b">B</span>, ketik jumlah putaran Fase B</li>
+      <li>Tekan <span class="pill lock">#</span> untuk mengunci (muncul huruf <b>L</b>)</li>
+      <li>Tekan tombol <span class="pill go">START</span></li>
+      <li>Mesin putar Fase A → rem → ganti arah → Fase B → berhenti</li>
+      <li><b>Satu arah saja:</b> isi <b>0</b> pada fase yang tidak dipakai
+        <span class="sub">(A=0 → hanya Fase B · B=0 → hanya Fase A)</span></li>
+      <li>Counter produksi bertambah otomatis saat siklus selesai</li>
+    </ol>
+    <div class="lcd">&gt;A:500   B:300 L
+Fase A  123/500</div>
+    <div class="note">
+      <b>⚠ PERHATIAN:</b> Keypad tidak berfungsi saat motor berputar.
+      Untuk ubah setting, tekan <b>*</b> lalu isi ulang.
+      Keadaan darurat: tekan <b>EMERGENCY STOP</b>.
+    </div>
+  </div>
+
+  <!-- STIKER 3: LABEL DI ATAS / SAMPING KEYPAD -->
+  <div class="sticker mini">
+    <p class="title">KEYPAD</p>
+    <div class="grid">
+      <div class="cell"><span class="big">1</span></div>
+      <div class="cell"><span class="big">2</span></div>
+      <div class="cell"><span class="big">3</span></div>
+      <div class="cell a"><span class="big">A</span><span class="lbl">SET<br>FASE A</span></div>
+
+      <div class="cell"><span class="big">4</span></div>
+      <div class="cell"><span class="big">5</span></div>
+      <div class="cell"><span class="big">6</span></div>
+      <div class="cell b"><span class="big">B</span><span class="lbl">SET<br>FASE B</span></div>
+
+      <div class="cell"><span class="big">7</span></div>
+      <div class="cell"><span class="big">8</span></div>
+      <div class="cell"><span class="big">9</span></div>
+      <div class="cell c"><span class="big">C</span><span class="lbl">COUNTER<br>+1</span></div>
+
+      <div class="cell star"><span class="big">*</span><span class="lbl">HAPUS</span></div>
+      <div class="cell"><span class="big">0</span></div>
+      <div class="cell hash"><span class="big">#</span><span class="lbl">KUNCI</span></div>
+      <div class="cell d"><span class="big">D</span><span class="lbl">TAHAN 3s<br>RESET</span></div>
+    </div>
+    <p class="foot">Twisting Counter Ver.2.0 UNO · AGUS F</p>
+  </div>
+
+</div>
+</body>
+</html>
