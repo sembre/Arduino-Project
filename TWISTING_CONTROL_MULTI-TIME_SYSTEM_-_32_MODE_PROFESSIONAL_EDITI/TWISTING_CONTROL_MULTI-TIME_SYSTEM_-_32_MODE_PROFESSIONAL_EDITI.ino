@@ -3,8 +3,16 @@
  * TWISTING CONTROL MULTI-TIME SYSTEM - 32 MODE PROFESSIONAL EDITION
  * ========================================================================
  *
- * Version: 5.0 (EMI / Relay Fail-Safe Edition)
+ * Version: 5.1 (EMI / Relay Fail-Safe Edition)
+ * Developer : AGUS F (Engineering)
+ * Emergency stop : pin 51, kontak NC ke GND (putus = STOP)
  * ========================================================================
+ * Perubahan v5.1:
+ * - Emergency stop kontak NC (fail-safe): ditekan atau kabel putus = STOP,
+ *   tersambung kembali = reset ke menu (motor tidak start otomatis)
+ * - Waktu relay sesuai input ms, tanpa pembulatan ke 1 detik
+ * - Reset E-stop dan pemulihan LCD tidak lagi memicu watchdog
+ *
  * Perbaikan stabilitas v5.0:
  * - Relay aktif-LOW dibuat fail-safe dan OFF dipaksa sebagai kondisi default
  * - Hardware watchdog 2 detik
@@ -89,7 +97,8 @@ const unsigned long debounceDelay = 40;
 int emergencyStopState = HIGH;
 int lastEmergencyStopState = HIGH;
 unsigned long lastEmergencyStopTime = 0;
-const unsigned long emergencyStopDebounce = 80;
+const unsigned long emergencyStopDebounce = 80;     // ms, saat reset
+const unsigned long emergencyStopTripDebounce = 20; // ms, saat putus
 bool emergencyStopActive = false;
 
 bool relayState = false;
@@ -146,7 +155,7 @@ Keypad keypad = Keypad(makeKeymap(keys), rowPins, colPins, ROWS, COLS);
 // ========== SERIAL LOG FUNCTIONS ==========
 void serialPrintHeader() {
   Serial.println("========================================");
-  Serial.println(" TWISTING CONTROL SYSTEM v5.0 FAIL-SAFE");
+  Serial.println(" TWISTING CONTROL SYSTEM v5.1 FAIL-SAFE");
   Serial.println("========================================");
 }
 
@@ -176,7 +185,7 @@ void serialPrintActiveModes() {
       Serial.print(prefix); Serial.print(num);
       Serial.print(" : ");
       Serial.print(timeMs); Serial.print(" ms (");
-      Serial.print(seconds, 1); Serial.println(" s)");
+      Serial.print(seconds, 3); Serial.println(" s)");
     }
   }
   Serial.println("--------------------------------------");
@@ -212,7 +221,7 @@ void serialLogModeStart(SystemMode mode) {
   Serial.print(getModeString(mode));
   Serial.print(" -> ");
   Serial.print(t); Serial.print(" ms (");
-  Serial.print(sec, 1); Serial.println(" s)");
+  Serial.print(sec, 3); Serial.println(" s)");
   Serial.print("Next mode after finish: ");
   Serial.println(getModeString(findNextActiveMode(mode)));
 }
@@ -248,7 +257,7 @@ void serialLogEepromSave(SystemMode mode, uint32_t value) {
   Serial.print(getModeString(mode));
   Serial.print(" disimpan dengan nilai ");
   Serial.print(value); Serial.print(" ms (");
-  Serial.print(value/1000.0, 1); Serial.println(" s)");
+  Serial.print(value/1000.0, 3); Serial.println(" s)");
 }
 
 void serialLogError(const char* msg) {
@@ -485,15 +494,23 @@ void checkRelayTimeout() {
 
 
 void initializeLCDHardware() {
+  // LCD akan segar kembali, jadi refresh yang masih tertunda dibatalkan
+  // agar init tidak berjalan dua kali dalam satu loop.
+  lcdRefreshPending = false;
+  lcdFullReinitPending = false;
+
+  // lcd.init() memblokir +/-1 detik, sedangkan batas watchdog 2 detik.
+  wdt_reset();
   lcd.init();
+  Wire.setClock(50000UL);  // Tahan noise. Harus setelah lcd.init(), yang mengembalikan I2C ke 100 kHz.
   lcd.backlight();
   byte arrowRight[8] = {0x00,0x04,0x06,0x1F,0x06,0x04,0x00,0x00};
   lcd.createChar(0, arrowRight);
+  wdt_reset();
 }
 
 void configureI2C() {
   Wire.begin();
-  Wire.setClock(50000UL);  // Lebih tahan kabel panjang/noise dibanding 100 kHz.
 #if defined(WIRE_HAS_TIMEOUT)
   Wire.setWireTimeout(25000UL, true);
   Wire.clearWireTimeoutFlag();
@@ -537,6 +554,9 @@ void requestLCDRefresh(unsigned long delayMs, bool fullReinit) {
 
 void serviceLCDRefresh() {
   if (!lcdRefreshPending) return;
+  // lcd.init() memblokir +/-1 detik (delay(1000) di library), jadi refresh
+  // ditunda sampai mode selesai agar waktu relay tetap akurat.
+  if (systemRunning) return;
   if ((long)(millis() - lcdRefreshDue) < 0) return;
 
   lcdRefreshPending = false;
@@ -626,18 +646,30 @@ void printModeValue(int modeIdx, int col, int row, bool isSelected) {
   char prefix = 'A' + (modeIdx/8);
   int num = (modeIdx%8)+1;
   uint32_t timeMs = modeTimes[modeIdx];
-  uint32_t secondsInt = timeMs / 1000UL;
-  uint8_t decimals = (timeMs % 1000UL) / 100UL;
   lcd.print(prefix);
   lcd.print(num);
   lcd.print(' ');
+  printSecondsExact(timeMs);
+  if (isSelected) lcd.write(0xFF); else lcd.print(' ');
+}
+
+// Cetak ms sebagai detik tanpa pembulatan, selalu 6 karakter:
+// < 10 s -> "0.200s" (3 desimal), >= 10 s -> "12.34s" (2 desimal, kolom LCD terbatas).
+void printSecondsExact(uint32_t timeMs) {
+  uint32_t secondsInt = timeMs / 1000UL;
+  uint16_t frac = timeMs % 1000UL;
   lcd.print(secondsInt);
   lcd.print('.');
-  lcd.print(decimals);
+  if (secondsInt < 10) {
+    if (frac < 100) lcd.print('0');
+    if (frac < 10) lcd.print('0');
+    lcd.print(frac);
+  } else {
+    frac /= 10;
+    if (frac < 10) lcd.print('0');
+    lcd.print(frac);
+  }
   lcd.print('s');
-  if (isSelected) lcd.write(0xFF); else lcd.print(' ');
-  int printed = 7 + (secondsInt >= 10 ? 2 : 1);
-  for (int i = printed; i < 9; i++) lcd.print(' ');
 }
 
 void showAllModeTimes() {
@@ -682,13 +714,13 @@ void showAllModeTimes() {
       bool isSel = (activeModeIndices[leftIdx] == markedModeIdx);
       printModeValue(activeModeIndices[leftIdx], 0, row, isSel);
     } else {
-      lcd.setCursor(0, row); lcd.print("         ");
+      lcd.setCursor(0, row); lcd.print("          ");
     }
     if (rightIdx < end) {
       bool isSel = (activeModeIndices[rightIdx] == markedModeIdx);
       printModeValue(activeModeIndices[rightIdx], 10, row, isSel);
     } else {
-      lcd.setCursor(10, row); lcd.print("         ");
+      lcd.setCursor(10, row); lcd.print("          ");
     }
   }
 }
@@ -749,7 +781,7 @@ void setup() {
   lcd.clear();
   lcd.setCursor(5,0); lcd.print(F("Timer Multi"));
   lcd.setCursor(5,1); lcd.print(F("CONTROLLER"));
-  lcd.setCursor(2,3); lcd.print(F("Versi : 32 mode"));
+  lcd.setCursor(0,3); lcd.print(F("Versi 5.1 (32 mode)"));
   delay(1500);
 
   lcd.clear();
@@ -857,6 +889,7 @@ void loop() {
 
 void startMode(SystemMode mode) {
   if (systemLocked || emergencyStopActive || !systemStable) return;
+  if (digitalRead(emergencyStopPin) == HIGH) return;  // E-stop terbuka
 
   int idx = getModeIndex(mode);
   if (idx < 0 || idx >= TOTAL_MODES || modeTimes[idx] == 0) {
@@ -951,50 +984,50 @@ void resetSystemState() {
 
 
 void checkEmergencyStop() {
+  // Fail-safe: kontak NC ke GND. LOW = tersambung (normal),
+  // HIGH = tombol ditekan atau kabel putus (emergency).
   int reading = digitalRead(emergencyStopPin);
+
+  if (reading != lastEmergencyStopState) {
+    lastEmergencyStopTime = millis();
+    lastEmergencyStopState = reading;
+  }
 
   // Saat emergency aktif, relay tetap dipaksa OFF pada setiap loop.
   if (emergencyStopActive) setRelay(false);
 
-  if (reading != lastEmergencyStopState) {
-    lastEmergencyStopTime = millis();
+  // Trip dibuat cepat, reset menunggu kontak benar-benar stabil.
+  unsigned long needed = (reading == HIGH) ? emergencyStopTripDebounce
+                                           : emergencyStopDebounce;
+  if (safeMillisDiff(millis(), lastEmergencyStopTime) < needed) return;
+  emergencyStopState = reading;
+
+  if (emergencyStopState == HIGH && !emergencyStopActive) {
+    emergencyStopActive = true;
+    systemStable = false;
+    systemRunning = false;
+    currentMode = MODE_IDLE;
+    interval = 0;
+    setRelay(false);
+
+    initializeLCDHardware();
+    lcd.clear();
+    lcd.setCursor(0,0); lcd.print(F("!!!EMERGENCY STOP!!!"));
+    lcd.setCursor(0,1); lcd.print(F("SEMUA FUNGSI DIKUNCI"));
+    lcd.setCursor(0,2); lcd.print(F("Sambungkan kembali"));
+    lcd.setCursor(0,3); lcd.print(F("E-Stop untuk RESET"));
+
+    uint8_t blank[4] = {0,0,0,0};
+    display.setSegments(blank);
+    serialLogEmergencyStop(true);
+  } else if (emergencyStopState == LOW && emergencyStopActive) {
+    // Kembali ke menu saja; motor tidak start otomatis.
+    emergencyStopActive = false;
+    systemStable = true;
+    resetSystemState();
+    if (systemLocked) lockSystem();
+    serialLogEmergencyStop(false);
   }
-
-  if (safeMillisDiff(millis(), lastEmergencyStopTime) >= emergencyStopDebounce) {
-    if (reading != emergencyStopState) {
-      emergencyStopState = reading;
-
-      // Aksi hanya pada tepi tombol ditekan (aktif LOW).
-      if (emergencyStopState == LOW) {
-        if (emergencyStopActive) {
-          emergencyStopActive = false;
-          systemStable = true;
-          resetSystemState();
-          serialLogEmergencyStop(false);
-        } else {
-          emergencyStopActive = true;
-          systemStable = false;
-          systemRunning = false;
-          currentMode = MODE_IDLE;
-          interval = 0;
-          setRelay(false);
-
-          initializeLCDHardware();
-          lcd.clear();
-          lcd.setCursor(1,0); lcd.print(F("!!!EMERGENCY STOP!!!"));
-          lcd.setCursor(0,1); lcd.print(F("SEMUA FUNGSI DIKUNCI"));
-          lcd.setCursor(0,2); lcd.print(F("Press Tombol B Lagi"));
-          lcd.setCursor(4,3); lcd.print(F("Untuk RESET"));
-
-          uint8_t blank[4] = {0,0,0,0};
-          display.setSegments(blank);
-          serialLogEmergencyStop(true);
-        }
-      }
-    }
-  }
-
-  lastEmergencyStopState = reading;
 }
 
 
@@ -1160,8 +1193,8 @@ void handleKeypadInput(char key) {
     lcd.setCursor(0,2);
     lcd.print(inputValue);
     lcd.print(F(" ms ("));
-    lcd.print(tempValue / 1000.0, 1);
-    lcd.print(F("s)"));
+    printSecondsExact(tempValue);
+    lcd.print(')');
     return;
   }
   if (waitingForTime && key=='#') {
@@ -1188,8 +1221,7 @@ void saveInput() {
     lcd.print(F("ms"));
     lcd.setCursor(0,1);
     lcd.print(F("Waktu: "));
-    lcd.print(tempValue / 1000.0, 1);
-    lcd.print(F(" detik"));
+    printSecondsExact(tempValue);
     lcd.setCursor(0,2); lcd.print(F("Tersimpan Permanen"));
     delay(300);
 
