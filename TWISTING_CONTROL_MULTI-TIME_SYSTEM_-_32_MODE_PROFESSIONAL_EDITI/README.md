@@ -382,7 +382,13 @@ Baris `Reset cause` di Serial Monitor membantu mencari penyebab reset: `BROWN-OU
 
 ## Lisensi
 
-Mengikuti lisensi repository, GNU General Public License v3.0. Lihat file [LICENSE](../LICENSE).
+Hak Cipta © 2026 AGUS F (Engineering)
+
+Kode dan dokumentasi ini memakai [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html) atau versi sesudahnya. Syarat lengkapnya ada di file [LICENSE](../LICENSE).
+
+Program ini diberikan tanpa jaminan apa pun. Keselamatan mesin menjadi tanggung jawab pemasang dan pemakai.
+
+Library dan foto komponen mengikuti lisensi pemiliknya masing-masing.
 
 ---
 
